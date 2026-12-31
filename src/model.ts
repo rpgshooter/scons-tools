@@ -27,6 +27,8 @@ export interface SconsModel {
     aliases: string[];
     artifacts: SconsArtifact[];
     variables: SconsVariable[];
+    compileDatabase: string | null;
+    buildHash: string;
 }
 
 export class IntrospectionError extends Error {

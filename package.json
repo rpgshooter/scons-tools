@@ -87,7 +87,7 @@
         "scons.autoCompileDb": {
           "type": "boolean",
           "default": true,
-          "description": ""
+          "description": "Write compile_commands.json when it is missing or outdated."
         },
         "scons.fastBuilds": {
           "type": "boolean",

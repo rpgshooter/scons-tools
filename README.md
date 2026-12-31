@@ -5,8 +5,8 @@ A VS Code / VSCodium extension for projects built with SCons, such as Godot C++ 
 - **Variables:** lists the build variables of the project (`target`, `platform`, ...) and lets you change them. Changes are remembered per workspace.
 - **Targets:** lists the programs, libraries and aliases of the project with their sources, and builds a single one.
 - Build and clean from the command palette, build from the status bar. Compiler errors show up in the Problems panel.
-- Adds `compiledb=yes` to builds when the project has that variable, so clangd finds the compile commands.
-- Reads the project again when an `SConstruct`, `SConscript` or `.scons` file changes.
+- Keeps `compile_commands.json` up to date for clangd when the project has a `compiledb` variable. It adds `compiledb=yes` only to builds that need it.
+- Reads the project again when an `SConstruct`, `SConscript` or `.scons` file changes, or when source files are added or deleted.
 
 It starts by itself in a workspace that contains an `SConstruct`. SCons has to be installed.
 
@@ -33,7 +33,7 @@ codium --install-extension scons-tools-*.vsix
 | `scons.sconsPath` | `scons` | The SCons executable |
 | `scons.pythonPath` | empty | Python that has SCons. Empty: taken from the `scons` script |
 | `scons.buildArgs` | `[]` | Extra arguments, for example `["-j8"]` |
-| `scons.autoCompileDb` | `true` | Add `compiledb=yes` when the project supports it |
+| `scons.autoCompileDb` | `true` | Write `compile_commands.json` when it is missing or outdated |
 | `scons.fastBuilds` | `false` | Start builds faster with `--implicit-cache --max-drift=1`. SCons can then miss a new header that replaces one from a later include folder |
 
 ## License
