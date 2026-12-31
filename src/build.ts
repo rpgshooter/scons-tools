@@ -2,10 +2,10 @@ import * as vscode from 'vscode';
 import { modifiedTime } from './database';
 import { config, SconsProject } from './project';
 
-const PROBLEM_MATCHERS = ['$scons-gcc', '$msCompile'];
+export const PROBLEM_MATCHERS = ['$scons-gcc', '$msCompile'];
 
 /** Runs a task and returns its exit code, or undefined when it was stopped or could not start. */
-async function runTask(task: vscode.Task): Promise<number | undefined> {
+export async function runTask(task: vscode.Task): Promise<number | undefined> {
     const exitCodes = new Map<vscode.TaskExecution, number | undefined>();
     const ended = new Set<vscode.TaskExecution>();
     let check = () => {};

@@ -16,6 +16,7 @@
       { "command": "scons.build", "title": "Build", "category": "SCons", "icon": "$(gear)" },
       { "command": "scons.buildTarget", "title": "Build Target", "category": "SCons", "icon": "$(play)" },
       { "command": "scons.clean", "title": "Clean", "category": "SCons" },
+      { "command": "scons.compileCurrentFile", "title": "Compile Current File", "category": "SCons" },
       { "command": "scons.selectVariables", "title": "Select Build Variables", "category": "SCons" },
       { "command": "scons.resetVariables", "title": "Reset Build Variables to Defaults", "category": "SCons" }
     ],
@@ -38,6 +39,9 @@
       ],
       "commandPalette": [
         { "command": "scons.buildTarget", "when": "false" }
+      ],
+      "editor/context": [
+        { "command": "scons.compileCurrentFile", "when": "scons.hasProject && resourceLangId =~ /^(c|cpp|objective-c|objective-cpp)$/", "group": "z_commands" }
       ]
     },
     "problemMatchers": [
