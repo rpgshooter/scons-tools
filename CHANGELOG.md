@@ -7,6 +7,10 @@
 - Several quick changes to build variables no longer end with an old state.
 - A project that never finishes loading no longer blocks the extension. It gives up after two minutes.
 - On Windows a library is listed once, without its import library and `.def` file.
+- A variable that a project sets twice shows its final value.
+- *Make Static/Shared Switchable* never leaves a broken `SConstruct`, and refuses more file names it can't switch.
+- All names that SCons accepts for an `SConstruct` are recognised, such as `SConstruct.py`.
+- When a project can't be read, the message offers to reset the changed variables.
 
 ## 0.1.1
 
