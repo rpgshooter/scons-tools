@@ -32,6 +32,8 @@ export interface SconsModel {
     buildHash: string;
 }
 
+const READ_TIMEOUT = 120_000;
+
 export class IntrospectionError extends Error {
     constructor(message: string, readonly output: string) {
         super(message);
@@ -63,28 +65,39 @@ export async function introspect(opts: {
     cwd: string;
     args: string[];
 }): Promise<SconsModel> {
-    const outFile = path.join(os.tmpdir(), `scons-tools-${process.pid}-${Date.now()}.json`);
+    const temporaryFolder = await fs.mkdtemp(path.join(os.tmpdir(), 'scons-tools-'));
+    try {
+        return await readModel(opts, path.join(temporaryFolder, 'model.json'));
+    } finally {
+        await fs.rm(temporaryFolder, { recursive: true, force: true });
+    }
+}
+
+async function readModel(
+    opts: { python: string; scriptPath: string; cwd: string; args: string[] }, outFile: string,
+): Promise<SconsModel> {
     const output = await new Promise<string>((resolve, reject) => {
-        execFile(
+        const child = execFile(
             opts.python,
             [opts.scriptPath, '-Q', ...opts.args],
-            { cwd: opts.cwd, env: { ...process.env, SCONS_TOOLS_OUT: outFile }, maxBuffer: 16 << 20 },
+            { cwd: opts.cwd, env: { ...process.env, SCONS_TOOLS_OUT: outFile }, maxBuffer: 16 << 20, timeout: READ_TIMEOUT },
             (err, stdout, stderr) => {
                 const out = stdout + stderr;
-                if (err) {
+                if (err?.killed) {
+                    reject(new IntrospectionError(`SCons did not finish reading the project in ${READ_TIMEOUT / 1000} seconds`, out));
+                } else if (err) {
                     reject(new IntrospectionError(`SCons introspection failed: ${err.message}`, out));
                 } else {
                     resolve(out);
                 }
             },
         );
+        child.stdin?.end();
     });
     try {
         return JSON.parse(await fs.readFile(outFile, 'utf8')) as SconsModel;
     } catch (e) {
         throw new IntrospectionError(`SCons introspection produced no model (${e})`, output);
-    } finally {
-        fs.rm(outFile, { force: true });
     }
 }
 
