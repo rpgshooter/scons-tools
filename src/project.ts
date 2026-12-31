@@ -3,6 +3,8 @@ import * as vscode from 'vscode';
 import { databaseKey, modifiedTime } from './database';
 import { introspect, IntrospectionError, resolvePython, SconsModel } from './model';
 
+const SCRIPT_NAMES = ['SConstruct', 'Sconstruct', 'sconstruct', 'SConstruct.py', 'Sconstruct.py', 'sconstruct.py'];
+const DEFAULT_SOURCE_DIRECTORY = '${workspaceFolder}';
 const OVERRIDES_KEY = 'scons.variableOverrides';
 const DATABASE_KEY = 'scons.compileDatabaseKey';
 const SEVERAL_KEY = 'scons.severalSelection';
@@ -11,6 +13,9 @@ const FAST_BUILD_ARGUMENTS = ['--implicit-cache', '--max-drift=1'];
 
 export class SconsProject implements vscode.Disposable {
     private _model: SconsModel | undefined;
+    private foundDirectory: string | undefined;
+    private reading: Promise<void> | undefined;
+    private readAgain = false;
     private readonly _onDidChange = new vscode.EventEmitter<void>();
     readonly onDidChange = this._onDidChange.event;
 
@@ -25,8 +30,20 @@ export class SconsProject implements vscode.Disposable {
 
     get sourceDirectory(): string {
         const folder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '';
-        const configured = config().get<string>('sourceDirectory', '${workspaceFolder}');
-        return path.resolve(folder, configured.replace('${workspaceFolder}', folder));
+        const configured = config().get<string>('sourceDirectory', DEFAULT_SOURCE_DIRECTORY);
+        if (configured === DEFAULT_SOURCE_DIRECTORY && this.foundDirectory) {
+            return this.foundDirectory;
+        }
+        return path.resolve(folder, configured.replace(DEFAULT_SOURCE_DIRECTORY, folder));
+    }
+
+    /** The SCons file closest to the top of the workspace. Libraries that a project brings along are not the project. */
+    private async findSourceDirectory(): Promise<string | undefined> {
+        const files = await vscode.workspace.findFiles(
+            `**/{${SCRIPT_NAMES.join(',')}}`, '**/{node_modules,godot-cpp,.git}/**');
+        const depth = (file: vscode.Uri) => vscode.workspace.asRelativePath(file, false).split('/').length;
+        files.sort((left, right) => depth(left) - depth(right) || left.fsPath.localeCompare(right.fsPath));
+        return files[0] && path.dirname(files[0].fsPath);
     }
 
     get overrides(): Record<string, string> {
@@ -97,7 +114,29 @@ export class SconsProject implements vscode.Disposable {
         await this.context.workspaceState.update(DATABASE_KEY, key);
     }
 
-    async configure(): Promise<void> {
+    /** Reads the project. Calls that arrive while it is being read lead to one more read, so the newest state wins. */
+    configure(): Promise<void> {
+        if (this.reading) {
+            this.readAgain = true;
+            return this.reading;
+        }
+        this.reading = this.readUntilCurrent();
+        return this.reading;
+    }
+
+    private async readUntilCurrent(): Promise<void> {
+        try {
+            do {
+                this.readAgain = false;
+                await this.readProject();
+            } while (this.readAgain);
+        } finally {
+            this.reading = undefined;
+        }
+    }
+
+    private async readProject(): Promise<void> {
+        this.foundDirectory = await this.findSourceDirectory();
         const sconsPath = config().get<string>('sconsPath', 'scons');
         const python = await resolvePython(sconsPath, config().get<string>('pythonPath', ''));
         const args = this.variantArgs();
