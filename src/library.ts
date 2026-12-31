@@ -52,7 +52,7 @@ export async function makeLibrarySwitchable(
     }
 
     const range = new vscode.Range(...result.edit.start, ...result.edit.end);
-    if (!await confirmEdit(document, range, result.edit.text, result.variable!)) {
+    if (!await confirmEdit(document, range, result.edit.text, result.variable!, await isGodotExtension(artifact))) {
         return false;
     }
     const edit = new vscode.WorkspaceEdit();
@@ -61,7 +61,7 @@ export async function makeLibrarySwitchable(
 }
 
 async function confirmEdit(
-    document: vscode.TextDocument, range: vscode.Range, text: string, variable: string,
+    document: vscode.TextDocument, range: vscode.Range, text: string, variable: string, isGodot: boolean,
 ): Promise<boolean> {
     const before = document.getText();
     const after = before.slice(0, document.offsetAt(range.start)) + text + before.slice(document.offsetAt(range.end));
@@ -74,6 +74,9 @@ async function confirmEdit(
             'vscode.diff', document.uri, preview, `${path.basename(document.fileName)}: static/shared`, { preview: true });
         const choice = await vscode.window.showQuickPick(['Apply', 'Cancel'], {
             title: `Add the build variable "${variable}" to ${path.basename(document.fileName)}?`,
+            placeHolder: isGodot
+                ? 'Keep this one shared for Godot: a .gdextension file loads it, and that needs a shared library'
+                : undefined,
             ignoreFocusOut: true,
         });
         const isUnchanged = document.getText() === before;
@@ -87,4 +90,14 @@ async function confirmEdit(
         await vscode.window.tabGroups.close(tabs);
         provider.dispose();
     }
+}
+
+async function isGodotExtension(artifact: SconsArtifact): Promise<boolean> {
+    const name = path.basename(artifact.path).split('.')[0];
+    for (const file of await vscode.workspace.findFiles('**/*.gdextension')) {
+        if (new TextDecoder().decode(await vscode.workspace.fs.readFile(file)).includes(`${name}.`)) {
+            return true;
+        }
+    }
+    return false;
 }
