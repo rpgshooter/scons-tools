@@ -22,7 +22,7 @@ To build it from source:
 npm install
 npm run compile
 npx @vscode/vsce package
-codium --install-extension scons-tools-0.0.1.vsix
+codium --install-extension scons-tools-*.vsix
 ```
 
 ## Settings
