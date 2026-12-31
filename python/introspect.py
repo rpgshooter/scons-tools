@@ -24,22 +24,22 @@ ARTIFACT_BUILDERS = {"Program", "SharedLibrary", "StaticLibrary", "LoadableModul
 CHOICES_RE = re.compile(r"\(([^()]*\|[^()]*)\)\s*$")
 
 variables = []
-_orig_update = SCons.Variables.Variables.Update
+_original_update = SCons.Variables.Variables.Update
 
 
 def _record_update(self, env, args=None):
-    _orig_update(self, env, args)
-    for opt in self.options:
-        if any(v["key"] == opt.key for v in variables):
+    _original_update(self, env, args)
+    for option in self.options:
+        if any(variable["key"] == option.key for variable in variables):
             continue
-        m = CHOICES_RE.search(opt.help or "")
+        match = CHOICES_RE.search(option.help or "")
         variables.append({
-            "key": opt.key,
-            "help": CHOICES_RE.sub("", opt.help or "").strip(),
-            "default": None if opt.default is None else str(opt.default),
-            "value": str(env.get(opt.key, "")),
-            "choices": [c for c in m.group(1).split("|")] if m else None,
-            "aliases": list(getattr(opt, "aliases", []) or []),
+            "key": option.key,
+            "help": CHOICES_RE.sub("", option.help or "").strip(),
+            "default": None if option.default is None else str(option.default),
+            "value": str(env.get(option.key, "")),
+            "choices": [choice for choice in match.group(1).split("|")] if match else None,
+            "aliases": list(getattr(option, "aliases", []) or []),
         })
 
 
@@ -47,11 +47,11 @@ SCons.Variables.Variables.Update = _record_update
 
 
 def _builder_name(node):
-    b = node.get_builder() if node.has_builder() else None
-    if b is None:
+    builder = node.get_builder() if node.has_builder() else None
+    if builder is None:
         return None
     try:
-        return b.get_name(node.get_env())
+        return builder.get_name(node.get_env())
     except Exception:
         return None
 
@@ -145,43 +145,43 @@ def _build_hash(files, artifacts):
 def _dump(fs, options, targets, target_top):
     roots = list(SCons.Script.DEFAULT_TARGETS) + list(targets or [])
     aliases = sorted(SCons.Node.Alias.default_ans.keys())
-    roots += [SCons.Node.Alias.default_ans[a] for a in aliases]
+    roots += [SCons.Node.Alias.default_ans[alias] for alias in aliases]
     roots += declared_artifacts
 
     artifacts, seen, stack = {}, set(), list(roots)
     top = fs.Dir("#").get_abspath()
     scripts, hashed_files = _script_files(top)
     while stack:
-        n = stack.pop()
-        if id(n) in seen:
+        node = stack.pop()
+        if id(node) in seen:
             continue
-        seen.add(id(n))
-        name = _builder_name(n)
-        path = n.get_abspath() if hasattr(n, "get_abspath") else str(n)
-        if name in ARTIFACT_BUILDERS and id(n) not in side_products and _is_inside(path, top):
-            location = call_locations.get(id(n))
+        seen.add(id(node))
+        name = _builder_name(node)
+        path = node.get_abspath() if hasattr(node, "get_abspath") else str(node)
+        if name in ARTIFACT_BUILDERS and id(node) not in side_products and _is_inside(path, top):
+            location = call_locations.get(id(node))
             artifacts[path] = {
                 "path": os.path.relpath(path, top),
                 "builder": name,
-                "sources": sorted(os.path.relpath(source, top) for source in _source_files(n)),
-                "default": n in SCons.Script.DEFAULT_TARGETS,
+                "sources": sorted(os.path.relpath(source, top) for source in _source_files(node)),
+                "default": node in SCons.Script.DEFAULT_TARGETS,
                 "location": {"file": location[0], "line": location[1]}
                             if location and location[0] in scripts else None,
             }
-        stack.extend(n.children(scan=0))
+        stack.extend(node.children(scan=0))
 
-    sorted_artifacts = sorted(artifacts.values(), key=lambda a: a["path"])
-    with open(OUT, "w") as f:
+    sorted_artifacts = sorted(artifacts.values(), key=lambda artifact: artifact["path"])
+    with open(OUT, "w") as file:
         json.dump({
             "version": 1,
             "top": top,
-            "defaultTargets": [str(t) for t in SCons.Script.DEFAULT_TARGETS],
+            "defaultTargets": [str(target) for target in SCons.Script.DEFAULT_TARGETS],
             "aliases": aliases,
             "artifacts": sorted_artifacts,
             "variables": variables,
             "compileDatabase": declared_databases[0] if declared_databases else None,
             "buildHash": _build_hash(hashed_files, sorted_artifacts),
-        }, f, indent=2)
+        }, file, indent=2)
     sys.stdout.flush()
     os._exit(0)  # don't let SCons report "nothing to build" / write .sconsign
 
