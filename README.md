@@ -14,7 +14,9 @@ To list variables and targets, the extension runs the project's SCons files with
 
 ## Install
 
-There is no release yet, so build it from source:
+In VSCodium, search for **SCons Tools** in the extensions panel. It is on [Open VSX](https://open-vsx.org/extension/rpg/scons-tools).
+
+It is not in Microsoft's marketplace. For VS Code, download the `.vsix` from Open VSX and install it with `code --install-extension`, or build it from source:
 
 ```
 npm install
@@ -22,8 +24,6 @@ npm run compile
 npx @vscode/vsce package
 codium --install-extension scons-tools-0.0.1.vsix
 ```
-
-For VS Code, use `code` instead of `codium`.
 
 ## Settings
 
