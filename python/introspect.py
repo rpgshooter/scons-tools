@@ -75,6 +75,7 @@ SConscript.Frame.__init__ = _record_script
 
 declared_artifacts = []
 declared_databases = []
+side_products = set()
 call_locations = {}
 _original_builder_call = SCons.Builder.BuilderBase.__call__
 
@@ -91,13 +92,16 @@ def _calling_script():
 
 def _record_builder_call(self, *args, **kwargs):
     nodes = _original_builder_call(self, *args, **kwargs)
-    for node in nodes or []:
-        name = _builder_name(node)
-        if name in ARTIFACT_BUILDERS:
-            declared_artifacts.append(node)
-            call_locations[id(node)] = _calling_script()
-        elif name == "CompilationDatabase":
-            declared_databases.append(node.get_abspath())
+    if not nodes:
+        return nodes
+    name = _builder_name(nodes[0])
+    if name in ARTIFACT_BUILDERS:
+        declared_artifacts.append(nodes[0])
+        call_locations[id(nodes[0])] = _calling_script()
+        # On Windows the import library and the .def file are results of the same call.
+        side_products.update(id(node) for node in nodes[1:])
+    elif name == "CompilationDatabase":
+        declared_databases.append(nodes[0].get_abspath())
     return nodes
 
 
@@ -154,7 +158,7 @@ def _dump(fs, options, targets, target_top):
         seen.add(id(n))
         name = _builder_name(n)
         path = n.get_abspath() if hasattr(n, "get_abspath") else str(n)
-        if name in ARTIFACT_BUILDERS and _is_inside(path, top):
+        if name in ARTIFACT_BUILDERS and id(n) not in side_products and _is_inside(path, top):
             location = call_locations.get(id(n))
             artifacts[path] = {
                 "path": os.path.relpath(path, top),
