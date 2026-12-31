@@ -15,6 +15,7 @@
       { "command": "scons.configure", "title": "Configure (re-read SConstruct)", "category": "SCons", "icon": "$(refresh)" },
       { "command": "scons.build", "title": "Build", "category": "SCons", "icon": "$(gear)" },
       { "command": "scons.buildTarget", "title": "Build Target", "category": "SCons", "icon": "$(play)" },
+      { "command": "scons.buildSeveral", "title": "Build Several...", "category": "SCons", "icon": "$(run-all)" },
       { "command": "scons.clean", "title": "Clean", "category": "SCons" },
       { "command": "scons.compileCurrentFile", "title": "Compile Current File", "category": "SCons" },
       { "command": "scons.makeLibrarySwitchable", "title": "Make Static/Shared Switchable", "category": "SCons" },
@@ -33,7 +34,8 @@
     "menus": {
       "view/title": [
         { "command": "scons.configure", "when": "view == scons.targets", "group": "navigation" },
-        { "command": "scons.build", "when": "view == scons.targets", "group": "navigation" }
+        { "command": "scons.build", "when": "view == scons.targets", "group": "navigation" },
+        { "command": "scons.buildSeveral", "when": "view == scons.targets", "group": "navigation" }
       ],
       "view/item/context": [
         { "command": "scons.buildTarget", "when": "view == scons.targets && viewItem =~ /^target/", "group": "inline" },

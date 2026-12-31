@@ -3,6 +3,7 @@ import { BuildWatcher, runScons, SconsTaskProvider } from './build';
 import { compileCurrentFile } from './compile';
 import { makeLibrarySwitchable } from './library';
 import { SconsProject } from './project';
+import { buildSeveral } from './several';
 import { artifactOf, targetArg, TargetsTree, VariablesTree } from './views';
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
@@ -19,6 +20,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
         vscode.commands.registerCommand('scons.configure', () => project.configure()),
         vscode.commands.registerCommand('scons.build', () => runScons(project, [], 'build')),
+        vscode.commands.registerCommand('scons.buildSeveral', () => buildSeveral(project)),
         vscode.commands.registerCommand('scons.clean', () => runScons(project, ['-c'], 'clean', { compileDatabase: false })),
         vscode.commands.registerCommand('scons.buildTarget', node => {
             const target = targetArg(node);
