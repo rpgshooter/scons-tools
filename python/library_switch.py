@@ -172,7 +172,11 @@ def main():
     request = json.loads(sys.argv[1])
     try:
         with open(request["file"], encoding="utf-8-sig") as script:
-            result = make_edits(script.read(), request)
+            try:
+                source = script.read()
+            except UnicodeDecodeError:
+                raise CannotEdit("The file is not saved as UTF-8.") from None
+        result = make_edits(source, request)
     except (CannotEdit, SyntaxError) as error:
         variable = choose_variable(request["name"], set(request["variables"]))
         current = LIBRARY_TYPES.get(request["builder"], "shared")
