@@ -11,6 +11,7 @@ import os
 import re
 import sys
 
+import SCons.Builder
 import SCons.Script
 import SCons.Script.Main as Main
 import SCons.Variables
@@ -53,10 +54,24 @@ def _builder_name(node):
         return None
 
 
+declared_artifacts = []
+_original_builder_call = SCons.Builder.BuilderBase.__call__
+
+
+def _record_builder_call(self, *args, **kwargs):
+    nodes = _original_builder_call(self, *args, **kwargs)
+    declared_artifacts.extend(node for node in nodes or [] if _builder_name(node) in ARTIFACT_BUILDERS)
+    return nodes
+
+
+SCons.Builder.BuilderBase.__call__ = _record_builder_call
+
+
 def _dump(fs, options, targets, target_top):
     roots = list(SCons.Script.DEFAULT_TARGETS) + list(targets or [])
     aliases = sorted(SCons.Node.Alias.default_ans.keys())
     roots += [SCons.Node.Alias.default_ans[a] for a in aliases]
+    roots += declared_artifacts
 
     artifacts, seen, stack = {}, set(), list(roots)
     top = fs.Dir("#").get_abspath()
