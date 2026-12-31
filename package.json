@@ -2,7 +2,7 @@
   "name": "scons-tools",
   "displayName": "SCons Tools",
   "description": "Build variables, targets and quick compile checks for SCons projects, such as Godot C++ extensions",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "rpg",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/rpgshooter/scons-tools.git" },

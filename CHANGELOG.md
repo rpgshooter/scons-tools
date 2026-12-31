@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2
 
 - Projects whose `SConstruct` is in a subfolder work without changing a setting.
 - Compiler errors in such projects show up in the Problems panel.
