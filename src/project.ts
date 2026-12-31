@@ -156,10 +156,22 @@ export class SconsProject implements vscode.Disposable {
                 this.log.appendLine(e.output);
             }
             this.log.appendLine(`[configure] ${String(e)}`);
-            vscode.window.showErrorMessage('SCons configure failed. See the "SCons" output for details.', 'Show Output')
-                .then(choice => choice && this.log.show());
+            void this.offerHelp();
         }
         this._onDidChange.fire();
+    }
+
+    /** A remembered value that the project no longer accepts keeps it from loading, so offer to reset them. */
+    private async offerHelp(): Promise<void> {
+        const showOutput = 'Show Output';
+        const resetVariables = 'Reset Variables';
+        const choices = this.variantArgs().length > 0 ? [showOutput, resetVariables] : [showOutput];
+        const choice = await vscode.window.showErrorMessage('SCons could not read the project.', ...choices);
+        if (choice === showOutput) {
+            this.log.show();
+        } else if (choice === resetVariables) {
+            await this.resetOverrides();
+        }
     }
 
     dispose(): void {
