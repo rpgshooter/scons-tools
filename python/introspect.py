@@ -23,24 +23,23 @@ OUT = os.environ["SCONS_TOOLS_OUT"]
 ARTIFACT_BUILDERS = {"Program", "SharedLibrary", "StaticLibrary", "LoadableModule", "Library"}
 CHOICES_RE = re.compile(r"\(([^()]*\|[^()]*)\)\s*$")
 
-variables = []
+variables = {}
 _original_update = SCons.Variables.Variables.Update
 
 
 def _record_update(self, env, args=None):
     _original_update(self, env, args)
     for option in self.options:
-        if any(variable["key"] == option.key for variable in variables):
-            continue
         match = CHOICES_RE.search(option.help or "")
-        variables.append({
+        # A later update of the same variable replaces the earlier one, as it does in the environment.
+        variables[option.key] = {
             "key": option.key,
             "help": CHOICES_RE.sub("", option.help or "").strip(),
             "default": None if option.default is None else str(option.default),
             "value": str(env.get(option.key, "")),
-            "choices": [choice for choice in match.group(1).split("|")] if match else None,
+            "choices": match.group(1).split("|") if match else None,
             "aliases": list(getattr(option, "aliases", []) or []),
-        })
+        }
 
 
 SCons.Variables.Variables.Update = _record_update
@@ -178,7 +177,7 @@ def _dump(fs, options, targets, target_top):
             "defaultTargets": [str(target) for target in SCons.Script.DEFAULT_TARGETS],
             "aliases": aliases,
             "artifacts": sorted_artifacts,
-            "variables": variables,
+            "variables": list(variables.values()),
             "compileDatabase": declared_databases[0] if declared_databases else None,
             "buildHash": _build_hash(hashed_files, sorted_artifacts),
         }, file, indent=2)
