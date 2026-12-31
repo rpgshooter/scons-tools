@@ -36,7 +36,7 @@ export class VariablesTree extends ProjectTree<SconsVariable> {
         const item = new vscode.TreeItem(v.key);
         item.description = v.value === '' ? '(empty)' : v.value;
         item.tooltip = new vscode.MarkdownString(
-            `**${v.key}** — ${v.help}\n\ndefault: \`${v.default ?? ''}\`` +
+            `**${v.key}**: ${v.help}\n\ndefault: \`${v.default ?? ''}\`` +
             (v.choices ? `\n\nchoices: ${v.choices.map(c => `\`${c}\``).join(', ')}` : ''));
         item.iconPath = new vscode.ThemeIcon(overridden ? 'circle-filled' : 'circle-outline');
         item.command = { command: 'scons.selectVariables', title: 'Set', arguments: [v.key] };

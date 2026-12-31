@@ -1,14 +1,23 @@
 {
   "name": "scons-tools",
   "displayName": "SCons Tools",
-  "description": "Build variants, target view and IntelliSense integration for SCons projects",
+  "description": "Build variables, targets and quick compile checks for SCons projects, such as Godot C++ extensions",
   "version": "0.1.1",
   "publisher": "rpg",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/rpgshooter/scons-tools.git" },
   "engines": { "vscode": "^1.90.0" },
+  "bugs": { "url": "https://github.com/rpgshooter/scons-tools/issues" },
+  "keywords": ["scons", "godot", "gdextension", "c++", "build"],
   "categories": ["Programming Languages", "Other"],
   "activationEvents": ["workspaceContains:**/SConstruct"],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "SCons Tools runs the SCons files of the project to read its variables and targets."
+    },
+    "virtualWorkspaces": false
+  },
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
@@ -75,23 +84,23 @@
         "scons.sourceDirectory": {
           "type": "string",
           "default": "${workspaceFolder}",
-          "description": "SConstruct dir."
+          "description": "Folder with the SConstruct. The default finds the one closest to the top of the workspace."
         },
         "scons.sconsPath": {
           "type": "string",
           "default": "scons",
-          "description": "The scons exe."
+          "description": "The SCons program."
         },
         "scons.pythonPath": {
           "type": "string",
           "default": "",
-          "description": "Python interp."
+          "description": "Python that has SCons. Empty: taken from the first line of the scons script."
         },
         "scons.buildArgs": {
           "type": "array",
           "items": { "type": "string" },
           "default": [],
-          "description": "Build args e.g. -j8."
+          "description": "Extra arguments for every build, for example -j8."
         },
         "scons.autoCompileDb": {
           "type": "boolean",

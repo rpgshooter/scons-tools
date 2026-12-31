@@ -11,7 +11,7 @@ A VS Code / VSCodium extension for projects built with SCons, such as Godot C++ 
 - Keeps `compile_commands.json` up to date for clangd when the project has a `compiledb` variable. It adds `compiledb=yes` only to builds that need it.
 - Reads the project again when an `SConstruct`, `SConscript` or `.scons` file changes, or when source files are added or deleted.
 
-It starts by itself in a workspace that contains an `SConstruct`. SCons has to be installed.
+It starts by itself in a workspace that contains an `SConstruct`. SCons has to be installed, version 4.0 or newer.
 
 To list variables and targets, the extension runs the project's SCons files without building anything. Only open projects you trust.
 
@@ -32,7 +32,7 @@ codium --install-extension scons-tools-*.vsix
 
 | Setting | Default | |
 |---|---|---|
-| `scons.sourceDirectory` | `${workspaceFolder}` | Folder with the `SConstruct` |
+| `scons.sourceDirectory` | `${workspaceFolder}` | Folder with the `SConstruct`. The default finds the one closest to the top of the workspace |
 | `scons.sconsPath` | `scons` | The SCons executable |
 | `scons.pythonPath` | empty | Python that has SCons. Empty: taken from the `scons` script |
 | `scons.buildArgs` | `[]` | Extra arguments, for example `["-j8"]` |
