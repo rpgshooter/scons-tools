@@ -12,6 +12,7 @@ import os
 import re
 import sys
 
+import SCons
 import SCons.Builder
 import SCons.Script
 import SCons.Script.Main as Main
@@ -74,7 +75,18 @@ SConscript.Frame.__init__ = _record_script
 
 declared_artifacts = []
 declared_databases = []
+call_locations = {}
 _original_builder_call = SCons.Builder.BuilderBase.__call__
+
+
+def _calling_script():
+    frame = sys._getframe(2)
+    scons_folder = os.path.dirname(os.path.abspath(SCons.__file__))
+    while frame is not None and _is_inside(os.path.abspath(frame.f_code.co_filename), scons_folder):
+        frame = frame.f_back
+    if frame is None:
+        return None
+    return os.path.realpath(frame.f_code.co_filename), frame.f_lineno
 
 
 def _record_builder_call(self, *args, **kwargs):
@@ -83,6 +95,7 @@ def _record_builder_call(self, *args, **kwargs):
         name = _builder_name(node)
         if name in ARTIFACT_BUILDERS:
             declared_artifacts.append(node)
+            call_locations[id(node)] = _calling_script()
         elif name == "CompilationDatabase":
             declared_databases.append(node.get_abspath())
     return nodes
@@ -108,7 +121,7 @@ def _script_files(top):
     files = {os.path.realpath(node.rfile().get_abspath()) for node in script_nodes}
     modules = {os.path.realpath(module.__file__) for module in list(sys.modules.values())
                if getattr(module, "__file__", None)}
-    return files | {path for path in modules if _is_inside(path, os.path.realpath(top))}
+    return files, files | {path for path in modules if _is_inside(path, os.path.realpath(top))}
 
 
 def _build_hash(files, artifacts):
@@ -133,7 +146,7 @@ def _dump(fs, options, targets, target_top):
 
     artifacts, seen, stack = {}, set(), list(roots)
     top = fs.Dir("#").get_abspath()
-    hashed_files = _script_files(top)
+    scripts, hashed_files = _script_files(top)
     while stack:
         n = stack.pop()
         if id(n) in seen:
@@ -142,11 +155,14 @@ def _dump(fs, options, targets, target_top):
         name = _builder_name(n)
         path = n.get_abspath() if hasattr(n, "get_abspath") else str(n)
         if name in ARTIFACT_BUILDERS and _is_inside(path, top):
+            location = call_locations.get(id(n))
             artifacts[path] = {
                 "path": os.path.relpath(path, top),
                 "builder": name,
                 "sources": sorted(os.path.relpath(source, top) for source in _source_files(n)),
                 "default": n in SCons.Script.DEFAULT_TARGETS,
+                "location": {"file": location[0], "line": location[1]}
+                            if location and location[0] in scripts else None,
             }
         stack.extend(n.children(scan=0))
 
