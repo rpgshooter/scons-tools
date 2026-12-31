@@ -18,6 +18,7 @@ export interface SconsArtifact {
     builder: string;
     sources: string[];
     default: boolean;
+    location: { file: string; line: number } | null;
 }
 
 export interface SconsModel {
