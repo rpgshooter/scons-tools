@@ -6,6 +6,7 @@ Output file: $SCONS_TOOLS_OUT (required).
 Nothing is built: we hook SCons.Script.Main._build_targets, which is called
 after every SConscript has been read and all targets/variables are known.
 """
+import hashlib
 import json
 import os
 import re
@@ -54,13 +55,36 @@ def _builder_name(node):
         return None
 
 
+def _is_inside(path, folder):
+    return path.startswith(folder.rstrip(os.sep) + os.sep)
+
+
+script_nodes = []
+SConscript = sys.modules["SCons.Script.SConscript"]
+_original_frame_init = SConscript.Frame.__init__
+
+
+def _record_script(self, *args, **kwargs):
+    _original_frame_init(self, *args, **kwargs)
+    if self.sconscript is not None:
+        script_nodes.append(self.sconscript)
+
+
+SConscript.Frame.__init__ = _record_script
+
 declared_artifacts = []
+declared_databases = []
 _original_builder_call = SCons.Builder.BuilderBase.__call__
 
 
 def _record_builder_call(self, *args, **kwargs):
     nodes = _original_builder_call(self, *args, **kwargs)
-    declared_artifacts.extend(node for node in nodes or [] if _builder_name(node) in ARTIFACT_BUILDERS)
+    for node in nodes or []:
+        name = _builder_name(node)
+        if name in ARTIFACT_BUILDERS:
+            declared_artifacts.append(node)
+        elif name == "CompilationDatabase":
+            declared_databases.append(node.get_abspath())
     return nodes
 
 
@@ -80,6 +104,27 @@ def _source_files(node):
     return files
 
 
+def _script_files(top):
+    files = {os.path.realpath(node.rfile().get_abspath()) for node in script_nodes}
+    modules = {os.path.realpath(module.__file__) for module in list(sys.modules.values())
+               if getattr(module, "__file__", None)}
+    return files | {path for path in modules if _is_inside(path, os.path.realpath(top))}
+
+
+def _build_hash(files, artifacts):
+    digest = hashlib.sha256()
+    for path in sorted(files):
+        digest.update(path.encode())
+        try:
+            with open(path, "rb") as script:
+                digest.update(hashlib.sha256(script.read()).digest())
+        except OSError:
+            pass
+    for artifact in artifacts:
+        digest.update(json.dumps([artifact["path"], artifact["builder"], artifact["sources"]]).encode())
+    return digest.hexdigest()
+
+
 def _dump(fs, options, targets, target_top):
     roots = list(SCons.Script.DEFAULT_TARGETS) + list(targets or [])
     aliases = sorted(SCons.Node.Alias.default_ans.keys())
@@ -88,6 +133,7 @@ def _dump(fs, options, targets, target_top):
 
     artifacts, seen, stack = {}, set(), list(roots)
     top = fs.Dir("#").get_abspath()
+    hashed_files = _script_files(top)
     while stack:
         n = stack.pop()
         if id(n) in seen:
@@ -95,7 +141,7 @@ def _dump(fs, options, targets, target_top):
         seen.add(id(n))
         name = _builder_name(n)
         path = n.get_abspath() if hasattr(n, "get_abspath") else str(n)
-        if name in ARTIFACT_BUILDERS and path.startswith(top):
+        if name in ARTIFACT_BUILDERS and _is_inside(path, top):
             artifacts[path] = {
                 "path": os.path.relpath(path, top),
                 "builder": name,
@@ -104,14 +150,17 @@ def _dump(fs, options, targets, target_top):
             }
         stack.extend(n.children(scan=0))
 
+    sorted_artifacts = sorted(artifacts.values(), key=lambda a: a["path"])
     with open(OUT, "w") as f:
         json.dump({
             "version": 1,
             "top": top,
             "defaultTargets": [str(t) for t in SCons.Script.DEFAULT_TARGETS],
             "aliases": aliases,
-            "artifacts": sorted(artifacts.values(), key=lambda a: a["path"]),
+            "artifacts": sorted_artifacts,
             "variables": variables,
+            "compileDatabase": declared_databases[0] if declared_databases else None,
+            "buildHash": _build_hash(hashed_files, sorted_artifacts),
         }, f, indent=2)
     sys.stdout.flush()
     os._exit(0)  # don't let SCons report "nothing to build" / write .sconsign
