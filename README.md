@@ -4,7 +4,7 @@ A VS Code / VSCodium extension for projects built with SCons, such as Godot C++ 
 
 - **Variables:** lists the build variables of the project (`target`, `platform`, ...) and lets you change them. Changes are remembered per workspace.
 - **Targets:** lists the programs, libraries and aliases of the project with their sources, and builds a single one.
-- Build and clean from the command palette, build from the status bar.
+- Build and clean from the command palette, build from the status bar. Compiler errors show up in the Problems panel.
 - Adds `compiledb=yes` to builds when the project has that variable, so clangd finds the compile commands.
 - Reads the project again when an `SConstruct`, `SConscript` or `.scons` file changes.
 
