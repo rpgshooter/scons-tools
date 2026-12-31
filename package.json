@@ -2,7 +2,7 @@
   "name": "scons-tools",
   "displayName": "SCons Tools",
   "description": "Build variants, target view and IntelliSense integration for SCons projects",
-  "version": "0.0.2",
+  "version": "0.1.0",
   "publisher": "rpg",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/rpgshooter/scons-tools.git" },
