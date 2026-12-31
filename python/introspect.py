@@ -67,6 +67,19 @@ def _record_builder_call(self, *args, **kwargs):
 SCons.Builder.BuilderBase.__call__ = _record_builder_call
 
 
+def _source_files(node):
+    """The files a library or program is written in, not the object files in between."""
+    files = set()
+    for source in node.sources:
+        if not hasattr(source, "get_abspath"):
+            continue
+        is_object = source.has_builder() and _builder_name(source) not in ARTIFACT_BUILDERS
+        if is_object and source.sources and hasattr(source.sources[0], "get_abspath"):
+            source = source.sources[0]
+        files.add(source.srcnode().get_abspath() if hasattr(source, "srcnode") else source.get_abspath())
+    return files
+
+
 def _dump(fs, options, targets, target_top):
     roots = list(SCons.Script.DEFAULT_TARGETS) + list(targets or [])
     aliases = sorted(SCons.Node.Alias.default_ans.keys())
@@ -86,9 +99,7 @@ def _dump(fs, options, targets, target_top):
             artifacts[path] = {
                 "path": os.path.relpath(path, top),
                 "builder": name,
-                "sources": sorted({os.path.relpath(s.get_abspath(), top)
-                                   for s in n.sources
-                                   if hasattr(s, "get_abspath")}),
+                "sources": sorted(os.path.relpath(source, top) for source in _source_files(n)),
                 "default": n in SCons.Script.DEFAULT_TARGETS,
             }
         stack.extend(n.children(scan=0))
