@@ -1,8 +1,10 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { databaseKey, modifiedTime } from './database';
 import { introspect, IntrospectionError, resolvePython, SconsModel } from './model';
 
 const OVERRIDES_KEY = 'scons.variableOverrides';
+const DATABASE_KEY = 'scons.compileDatabaseKey';
 const FAST_BUILD_ARGUMENTS = ['--implicit-cache', '--max-drift=1'];
 
 
@@ -55,13 +57,35 @@ export class SconsProject implements vscode.Disposable {
         if (config().get<boolean>('fastBuilds', false)) {
             args.push(...FAST_BUILD_ARGUMENTS);
         }
-        const wantsDb = config().get<boolean>('autoCompileDb', true)
+        return args;
+    }
+
+    get compileDatabase(): string | undefined {
+        const model = this._model;
+        return model && (model.compileDatabase ?? path.join(model.top, 'compile_commands.json'));
+    }
+
+    currentDatabaseKey(): string {
+        return databaseKey([
+            this.compileDatabase, this._model?.buildHash, this.variantArgs(), config().get<string[]>('buildArgs', []),
+        ]);
+    }
+
+    /** Writing compile_commands.json slows a build down, so ask for it only when the old one is missing or outdated. */
+    async compileDatabaseArgs(): Promise<string[]> {
+        const supported = config().get<boolean>('autoCompileDb', true)
             && this._model?.variables.some(v => v.key === 'compiledb')
             && !('compiledb' in this.overrides);
-        if (wantsDb) {
-            args.push('compiledb=yes');
+        if (!supported) {
+            return [];
         }
-        return args;
+        const upToDate = this.context.workspaceState.get<string>(DATABASE_KEY) === this.currentDatabaseKey()
+            && await modifiedTime(this.compileDatabase!) !== undefined;
+        return upToDate ? [] : ['compiledb=yes'];
+    }
+
+    async rememberDatabaseKey(key: string): Promise<void> {
+        await this.context.workspaceState.update(DATABASE_KEY, key);
     }
 
     async configure(): Promise<void> {

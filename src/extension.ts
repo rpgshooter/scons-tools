@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { runScons, SconsTaskProvider } from './build';
+import { BuildWatcher, runScons, SconsTaskProvider } from './build';
 import { SconsProject } from './project';
 import { targetArg, TargetsTree, VariablesTree } from './views';
 
@@ -7,16 +7,17 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     const log = vscode.window.createOutputChannel('SCons');
     const project = new SconsProject(context, log);
     const status = new VariantStatus(project);
+    const builds = new BuildWatcher(project);
 
     context.subscriptions.push(
-        log, project, status,
+        log, project, status, builds,
         vscode.window.registerTreeDataProvider('scons.variables', track(context, new VariablesTree(project))),
         vscode.window.registerTreeDataProvider('scons.targets', track(context, new TargetsTree(project))),
         vscode.tasks.registerTaskProvider('scons', new SconsTaskProvider(project)),
 
         vscode.commands.registerCommand('scons.configure', () => project.configure()),
         vscode.commands.registerCommand('scons.build', () => runScons(project, [], 'build')),
-        vscode.commands.registerCommand('scons.clean', () => runScons(project, ['-c'], 'clean')),
+        vscode.commands.registerCommand('scons.clean', () => runScons(project, ['-c'], 'clean', { compileDatabase: false })),
         vscode.commands.registerCommand('scons.buildTarget', node => {
             const target = targetArg(node);
             return target && runScons(project, [target], `build ${target}`);
@@ -32,6 +33,23 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     watcher.onDidCreate(reconfigure);
     watcher.onDidDelete(reconfigure);
     context.subscriptions.push(watcher);
+
+    // New and deleted sources change the target list. Builds create sources too, so wait until they are done.
+    let sourcesChanged = false;
+    const refreshSources = debounce(() => {
+        if (sourcesChanged && !builds.isBuilding) {
+            sourcesChanged = false;
+            project.configure();
+        }
+    }, 1000);
+    const noteSourceChange = () => {
+        sourcesChanged = true;
+        refreshSources();
+    };
+    const sourceWatcher = vscode.workspace.createFileSystemWatcher('**/*.{c,cc,cpp,cxx,m,mm}', false, true, false);
+    sourceWatcher.onDidCreate(noteSourceChange);
+    sourceWatcher.onDidDelete(noteSourceChange);
+    context.subscriptions.push(sourceWatcher, builds.onDidFinish(refreshSources));
 
     await project.configure();
 }
