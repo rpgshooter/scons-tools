@@ -10,6 +10,7 @@ import re
 import sys
 
 LIBRARY_TYPES = {"SharedLibrary": "shared", "StaticLibrary": "static", "Library": "static"}
+SUFFIX_LOOKUP = re.compile(r"""\b\w+\[\s*["'](?:SH)?LIBSUFFIX["']\s*\]""")
 FIXED_ENDINGS = re.compile(r"(\.so|\.dll|\.dylib|\.a|\.lib|SHLIBSUFFIX|LIBSUFFIX)\b", re.IGNORECASE)
 
 
@@ -35,7 +36,7 @@ def choose_variable(library_name, taken):
     return candidate
 
 
-def make_code(environment, variable, current, indentation=""):
+def make_code(environment, variable, current, indentation="", with_suffix=False):
     lines = [
         f"{variable}_options = Variables(None, ARGUMENTS)",
         f'{variable}_options.Add(EnumVariable("{variable}", "Library type", "{current}", ["shared", "static"]))',
@@ -43,6 +44,9 @@ def make_code(environment, variable, current, indentation=""):
         f'build_{variable} = {environment}.StaticLibrary if {environment}["{variable}"] == "static"'
         f" else {environment}.SharedLibrary",
     ]
+    if with_suffix:
+        lines.append(f'{variable}_suffix = {environment}["LIBSUFFIX"] if {environment}["{variable}"] == "static"'
+                     f' else {environment}["SHLIBSUFFIX"]')
     return "".join(f"{indentation}{line}\n" for line in lines)
 
 
@@ -73,6 +77,22 @@ def utf16_column(line, byte_column):
     return len(line.encode()[:byte_column].decode().encode("utf-16-le")) // 2
 
 
+def expand_names(tree, node, line):
+    """The node and everything assigned before to the names it uses."""
+    found, waiting, seen = [], [node], set()
+    while waiting:
+        current = waiting.pop()
+        found.append(current)
+        for name in ast.walk(current):
+            if isinstance(name, ast.Name) and name.id not in seen:
+                seen.add(name.id)
+                waiting += [assignment.value for assignment in ast.walk(tree)
+                            if isinstance(assignment, ast.Assign) and assignment.lineno < line
+                            and any(isinstance(target, ast.Name) and target.id == name.id
+                                    for target in assignment.targets)]
+    return found
+
+
 def make_edits(source, request):
     tree = ast.parse(source)
     lines = source.split("\n")
@@ -81,7 +101,14 @@ def make_edits(source, request):
         raise CannotEdit("The library is not made with a plain environment variable such as env.")
     environment = call.func.value.id
     arguments = call.args[:1] + [keyword.value for keyword in call.keywords if keyword.arg == "target"]
-    if any(FIXED_ENDINGS.search(ast.get_source_segment(source, argument) or "") for argument in arguments):
+    argument = arguments[0] if arguments else None
+    argument_text = ast.get_source_segment(source, argument) if argument else ""
+    with_suffix = SUFFIX_LOOKUP.search(argument_text) is not None
+    texts = [SUFFIX_LOOKUP.sub("", argument_text)]
+    if argument:
+        texts += [ast.get_source_segment(source, node) or ""
+                  for node in expand_names(tree, argument, call.lineno)[1:]]
+    if any(FIXED_ENDINGS.search(text) for text in texts):
         raise CannotEdit("The file name of this library has a fixed ending, which would be wrong for the other type. "
                          "Remove the ending first, SCons adds the right one.")
     statement = find_statement(tree, call)
@@ -96,16 +123,31 @@ def make_edits(source, request):
     taken |= {name[len("build_"):] for name in names if name.startswith("build_")}
     variable = choose_variable(request["name"], taken)
     current = LIBRARY_TYPES[call.func.attr]
+    line_starts = [0]
+    for text in lines:
+        line_starts.append(line_starts[-1] + len(text) + 1)
+
+    def offset(line_number, byte_column):
+        return line_starts[line_number - 1] + len(lines[line_number - 1].encode()[:byte_column].decode())
+
     function = call.func
-    between = lines[statement.lineno - 1:function.lineno]
-    between[-1] = between[-1].encode()[:function.col_offset].decode()
+    start = line_starts[statement.lineno - 1]
+    function_start = offset(function.lineno, function.col_offset)
+    function_end = offset(function.end_lineno, function.end_col_offset)
+    text = make_code(environment, variable, current, indentation, with_suffix)
+    text += source[start:function_start] + f"build_{variable}"
+    end_line, end_column = function.end_lineno, function.end_col_offset
+    if with_suffix:
+        argument_start = offset(argument.lineno, argument.col_offset)
+        text += source[function_end:argument_start] + SUFFIX_LOOKUP.sub(f"{variable}_suffix", argument_text)
+        end_line, end_column = argument.end_lineno, argument.end_col_offset
     return {
         "variable": variable,
-        "snippet": make_code(environment, variable, current),
+        "snippet": make_code(environment, variable, current, "", with_suffix),
         "edit": {
             "start": [statement.lineno - 1, 0],
-            "end": [function.end_lineno - 1, utf16_column(lines[function.end_lineno - 1], function.end_col_offset)],
-            "text": make_code(environment, variable, current, indentation) + "\n".join(between) + f"build_{variable}",
+            "end": [end_line - 1, utf16_column(lines[end_line - 1], end_column)],
+            "text": text,
         },
     }
 
