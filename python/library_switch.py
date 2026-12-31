@@ -77,6 +77,20 @@ def utf16_column(line, byte_column):
     return len(line.encode()[:byte_column].decode().encode("utf-16-le")) // 2
 
 
+def assigned_values(statement, name):
+    """What a statement puts into a variable."""
+    if isinstance(statement, ast.Assign):
+        targets, value = statement.targets, statement.value
+    elif isinstance(statement, (ast.AugAssign, ast.AnnAssign, ast.NamedExpr)):
+        targets, value = [statement.target], statement.value
+    elif isinstance(statement, ast.For):
+        targets, value = [statement.target], statement.iter
+    else:
+        return []
+    stores = any(isinstance(node, ast.Name) and node.id == name for target in targets for node in ast.walk(target))
+    return [value] if stores and value is not None else []
+
+
 def expand_names(tree, node, line):
     """The node and everything assigned before to the names it uses."""
     found, waiting, seen = [], [node], set()
@@ -86,10 +100,8 @@ def expand_names(tree, node, line):
         for name in ast.walk(current):
             if isinstance(name, ast.Name) and name.id not in seen:
                 seen.add(name.id)
-                waiting += [assignment.value for assignment in ast.walk(tree)
-                            if isinstance(assignment, ast.Assign) and assignment.lineno < line
-                            and any(isinstance(target, ast.Name) and target.id == name.id
-                                    for target in assignment.targets)]
+                waiting += [value for statement in ast.walk(tree)
+                            for value in assigned_values(statement, name.id) if statement.lineno < line]
     return found
 
 
@@ -141,6 +153,10 @@ def make_edits(source, request):
         argument_start = offset(argument.lineno, argument.col_offset)
         text += source[function_end:argument_start] + SUFFIX_LOOKUP.sub(f"{variable}_suffix", argument_text)
         end_line, end_column = argument.end_lineno, argument.end_col_offset
+    try:
+        ast.parse(source[:start] + text + source[offset(end_line, end_column):])
+    except SyntaxError:
+        raise CannotEdit("The library is in a place where no code can be added before it.") from None
     return {
         "variable": variable,
         "snippet": make_code(environment, variable, current, "", with_suffix),
