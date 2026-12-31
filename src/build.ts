@@ -5,7 +5,9 @@ import { config, SconsProject } from './project';
 export const PROBLEM_MATCHERS = ['$scons-gcc', '$msCompile'];
 
 /** Runs a task and returns its exit code, or undefined when it was stopped or could not start. */
-export async function runTask(task: vscode.Task): Promise<number | undefined> {
+export async function runTask(
+    task: vscode.Task, cancellation?: vscode.CancellationToken,
+): Promise<number | undefined> {
     const exitCodes = new Map<vscode.TaskExecution, number | undefined>();
     const ended = new Set<vscode.TaskExecution>();
     let check = () => {};
@@ -21,6 +23,12 @@ export async function runTask(task: vscode.Task): Promise<number | undefined> {
     ];
     try {
         const execution = await vscode.tasks.executeTask(task);
+        if (cancellation) {
+            subscriptions.push(cancellation.onCancellationRequested(() => execution.terminate()));
+            if (cancellation.isCancellationRequested) {
+                execution.terminate();
+            }
+        }
         return await new Promise<number | undefined>(resolve => {
             check = () => {
                 if (exitCodes.has(execution)) {
@@ -48,13 +56,13 @@ function makeTask(project: SconsProject, definition: vscode.TaskDefinition, args
 
 export async function runScons(
     project: SconsProject, extra: string[], label: string,
-    options: { compileDatabase?: boolean } = {},
+    options: { compileDatabase?: boolean; cancellation?: vscode.CancellationToken } = {},
 ): Promise<number | undefined> {
     const databaseArgs = options.compileDatabase === false ? [] : await project.compileDatabaseArgs();
     const args = [...project.buildArgs(), ...databaseArgs, ...extra];
     const task = makeTask(project, { type: 'scons', args }, args, label);
     task.presentationOptions = { reveal: vscode.TaskRevealKind.Silent, clear: true };
-    return runTask(task);
+    return runTask(task, options.cancellation);
 }
 
 export class SconsTaskProvider implements vscode.TaskProvider {

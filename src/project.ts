@@ -5,6 +5,7 @@ import { introspect, IntrospectionError, resolvePython, SconsModel } from './mod
 
 const OVERRIDES_KEY = 'scons.variableOverrides';
 const DATABASE_KEY = 'scons.compileDatabaseKey';
+const SEVERAL_KEY = 'scons.severalSelection';
 const FAST_BUILD_ARGUMENTS = ['--implicit-cache', '--max-drift=1'];
 
 
@@ -46,6 +47,14 @@ export class SconsProject implements vscode.Disposable {
     async resetOverrides(): Promise<void> {
         await this.context.workspaceState.update(OVERRIDES_KEY, {});
         await this.configure();
+    }
+
+    get severalSelection(): string[] {
+        return this.context.workspaceState.get<string[]>(SEVERAL_KEY, []);
+    }
+
+    async rememberSeveralSelection(selection: string[]): Promise<void> {
+        await this.context.workspaceState.update(SEVERAL_KEY, selection);
     }
 
     variantArgs(): string[] {
