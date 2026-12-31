@@ -5,6 +5,7 @@ A VS Code / VSCodium extension for projects built with SCons, such as Godot C++ 
 - **Variables:** lists the build variables of the project (`target`, `platform`, ...) and lets you change them. Changes are remembered per workspace.
 - **Targets:** lists the programs, libraries and aliases of the project with their sources, and builds a single one.
 - **Compile Current File:** checks the open file for errors with the project's own compiler command, without starting SCons. With MSVC, start the editor from a developer command prompt.
+- **Static or shared:** right-click a library and choose *Make Static/Shared Switchable*. After you confirm the change to your SCons file, the type is a build variable you can pick from a list.
 - Build and clean from the command palette, build from the status bar. Compiler errors show up in the Problems panel.
 - Keeps `compile_commands.json` up to date for clangd when the project has a `compiledb` variable. It adds `compiledb=yes` only to builds that need it.
 - Reads the project again when an `SConstruct`, `SConscript` or `.scons` file changes, or when source files are added or deleted.
