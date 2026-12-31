@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { BuildWatcher, runScons, SconsTaskProvider } from './build';
+import { compileCurrentFile } from './compile';
 import { SconsProject } from './project';
 import { targetArg, TargetsTree, VariablesTree } from './views';
 
@@ -22,6 +23,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             const target = targetArg(node);
             return target && runScons(project, [target], `build ${target}`);
         }),
+        vscode.commands.registerCommand('scons.compileCurrentFile', () => compileCurrentFile(project)),
         vscode.commands.registerCommand('scons.selectVariables', (key?: string) => selectVariable(project, key)),
         vscode.commands.registerCommand('scons.resetVariables', () => project.resetOverrides()),
     );
@@ -50,6 +52,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     sourceWatcher.onDidCreate(noteSourceChange);
     sourceWatcher.onDidDelete(noteSourceChange);
     context.subscriptions.push(sourceWatcher, builds.onDidFinish(refreshSources));
+
+    vscode.commands.executeCommand('setContext', 'scons.hasProject', true);
 
     await project.configure();
 }
