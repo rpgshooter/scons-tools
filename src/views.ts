@@ -50,6 +50,14 @@ type TargetNode =
     | { kind: 'alias'; name: string }
     | { kind: 'source'; path: string };
 
+const LIBRARY_LABELS: Record<string, string> = {
+    SharedLibrary: 'shared library',
+    StaticLibrary: 'static library',
+    Library: 'static library',
+    LoadableModule: 'loadable module',
+    Program: 'program',
+};
+
 export class TargetsTree extends ProjectTree<TargetNode> {
     getChildren(element?: TargetNode): TargetNode[] {
         const model = this.project.model;
@@ -76,9 +84,9 @@ export class TargetsTree extends ProjectTree<TargetNode> {
             case 'artifact': {
                 const a = node.artifact;
                 const item = new vscode.TreeItem(path.basename(a.path), vscode.TreeItemCollapsibleState.Collapsed);
-                item.description = `${a.builder}${a.default ? ' · default' : ''} · ${a.sources.length} sources`;
+                item.description = `${LIBRARY_LABELS[a.builder] ?? a.builder}${a.default ? ' · default' : ''} · ${a.sources.length} sources`;
                 item.tooltip = a.path;
-                item.contextValue = 'target';
+                item.contextValue = a.location && /Library$/.test(a.builder) ? 'target library' : 'target';
                 item.iconPath = new vscode.ThemeIcon(a.builder === 'Program' ? 'file-binary' : 'library');
                 return item;
             }
@@ -98,6 +106,10 @@ export class TargetsTree extends ProjectTree<TargetNode> {
             }
         }
     }
+}
+
+export function artifactOf(node: TargetNode): SconsArtifact | undefined {
+    return node.kind === 'artifact' ? node.artifact : undefined;
 }
 
 export function targetArg(node: TargetNode): string | undefined {

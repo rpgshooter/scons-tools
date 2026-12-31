@@ -1,8 +1,9 @@
 import * as vscode from 'vscode';
 import { BuildWatcher, runScons, SconsTaskProvider } from './build';
 import { compileCurrentFile } from './compile';
+import { makeLibrarySwitchable } from './library';
 import { SconsProject } from './project';
-import { targetArg, TargetsTree, VariablesTree } from './views';
+import { artifactOf, targetArg, TargetsTree, VariablesTree } from './views';
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
     const log = vscode.window.createOutputChannel('SCons');
@@ -24,6 +25,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             return target && runScons(project, [target], `build ${target}`);
         }),
         vscode.commands.registerCommand('scons.compileCurrentFile', () => compileCurrentFile(project)),
+        vscode.commands.registerCommand('scons.makeLibrarySwitchable', node => {
+            const artifact = artifactOf(node);
+            return artifact && makeLibrarySwitchable(project, context.asAbsolutePath('python/library_switch.py'), artifact);
+        }),
         vscode.commands.registerCommand('scons.selectVariables', (key?: string) => selectVariable(project, key)),
         vscode.commands.registerCommand('scons.resetVariables', () => project.resetOverrides()),
     );

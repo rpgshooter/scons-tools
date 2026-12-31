@@ -17,6 +17,7 @@
       { "command": "scons.buildTarget", "title": "Build Target", "category": "SCons", "icon": "$(play)" },
       { "command": "scons.clean", "title": "Clean", "category": "SCons" },
       { "command": "scons.compileCurrentFile", "title": "Compile Current File", "category": "SCons" },
+      { "command": "scons.makeLibrarySwitchable", "title": "Make Static/Shared Switchable", "category": "SCons" },
       { "command": "scons.selectVariables", "title": "Select Build Variables", "category": "SCons" },
       { "command": "scons.resetVariables", "title": "Reset Build Variables to Defaults", "category": "SCons" }
     ],
@@ -35,10 +36,12 @@
         { "command": "scons.build", "when": "view == scons.targets", "group": "navigation" }
       ],
       "view/item/context": [
-        { "command": "scons.buildTarget", "when": "view == scons.targets && viewItem == target", "group": "inline" }
+        { "command": "scons.buildTarget", "when": "view == scons.targets && viewItem =~ /^target/", "group": "inline" },
+        { "command": "scons.makeLibrarySwitchable", "when": "view == scons.targets && viewItem =~ /library/", "group": "1_edit" }
       ],
       "commandPalette": [
-        { "command": "scons.buildTarget", "when": "false" }
+        { "command": "scons.buildTarget", "when": "false" },
+        { "command": "scons.makeLibrarySwitchable", "when": "false" }
       ],
       "editor/context": [
         { "command": "scons.compileCurrentFile", "when": "scons.hasProject && resourceLangId =~ /^(c|cpp|objective-c|objective-cpp)$/", "group": "z_commands" }
