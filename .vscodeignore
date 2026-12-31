@@ -1,6 +1,7 @@
 **
 !out/*.js
 !python/*.py
+!images/icon.png
 !CHANGELOG.md
 !LICENSE
 !README.md

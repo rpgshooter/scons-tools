@@ -5,6 +5,7 @@
   "version": "0.1.2",
   "publisher": "rpg",
   "license": "MIT",
+  "icon": "images/icon.png",
   "repository": { "type": "git", "url": "https://github.com/rpgshooter/scons-tools.git" },
   "engines": { "vscode": "^1.90.0" },
   "bugs": { "url": "https://github.com/rpgshooter/scons-tools/issues" },

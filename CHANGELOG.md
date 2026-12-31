@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The extension has an icon.
+
 ## 0.1.2
 
 - Projects whose `SConstruct` is in a subfolder work without changing a setting.
