@@ -14,10 +14,10 @@ import sys
 
 import SCons
 import SCons.Builder
+import SCons.Node.Alias
 import SCons.Script
 import SCons.Script.Main as Main
 import SCons.Variables
-import SCons.Node.Alias
 
 OUT = os.environ["SCONS_TOOLS_OUT"]
 ARTIFACT_BUILDERS = {"Program", "SharedLibrary", "StaticLibrary", "LoadableModule", "Library"}
