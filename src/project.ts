@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { introspect, IntrospectionError, resolvePython, SconsModel } from './model';
 
 const OVERRIDES_KEY = 'scons.variableOverrides';
+const FAST_BUILD_ARGUMENTS = ['--implicit-cache', '--max-drift=1'];
 
 
 export class SconsProject implements vscode.Disposable {
@@ -51,6 +52,9 @@ export class SconsProject implements vscode.Disposable {
 
     buildArgs(): string[] {
         const args = [...this.variantArgs(), ...config().get<string[]>('buildArgs', [])];
+        if (config().get<boolean>('fastBuilds', false)) {
+            args.push(...FAST_BUILD_ARGUMENTS);
+        }
         const wantsDb = config().get<boolean>('autoCompileDb', true)
             && this._model?.variables.some(v => v.key === 'compiledb')
             && !('compiledb' in this.overrides);

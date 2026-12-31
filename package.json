@@ -88,6 +88,11 @@
           "type": "boolean",
           "default": true,
           "description": ""
+        },
+        "scons.fastBuilds": {
+          "type": "boolean",
+          "default": false,
+          "description": "Start builds faster (--implicit-cache --max-drift=1). SCons can then miss a new header that replaces one from a later include folder."
         }
       }
     }
