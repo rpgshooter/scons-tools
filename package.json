@@ -1,0 +1,93 @@
+{
+  "name": "scons-tools",
+  "displayName": "SCons Tools",
+  "description": "Build variants, target view and IntelliSense integration for SCons projects",
+  "version": "0.0.1",
+  "publisher": "rpg",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/rpgshooter/scons-tools.git" },
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Programming Languages", "Other"],
+  "activationEvents": ["workspaceContains:**/SConstruct"],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "scons.configure", "title": "Configure (re-read SConstruct)", "category": "SCons", "icon": "$(refresh)" },
+      { "command": "scons.build", "title": "Build", "category": "SCons", "icon": "$(gear)" },
+      { "command": "scons.buildTarget", "title": "Build Target", "category": "SCons", "icon": "$(play)" },
+      { "command": "scons.clean", "title": "Clean", "category": "SCons" },
+      { "command": "scons.selectVariables", "title": "Select Build Variables", "category": "SCons" },
+      { "command": "scons.resetVariables", "title": "Reset Build Variables to Defaults", "category": "SCons" }
+    ],
+    "viewsContainers": {
+      "activitybar": [{ "id": "scons", "title": "SCons", "icon": "$(tools)" }]
+    },
+    "views": {
+      "scons": [
+        { "id": "scons.variables", "name": "Variables" },
+        { "id": "scons.targets", "name": "Targets" }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        { "command": "scons.configure", "when": "view == scons.targets", "group": "navigation" },
+        { "command": "scons.build", "when": "view == scons.targets", "group": "navigation" }
+      ],
+      "view/item/context": [
+        { "command": "scons.buildTarget", "when": "view == scons.targets && viewItem == target", "group": "inline" }
+      ],
+      "commandPalette": [
+        { "command": "scons.buildTarget", "when": "false" }
+      ]
+    },
+    "taskDefinitions": [
+      {
+        "type": "scons",
+        "properties": {
+          "args": { "type": "array", "items": { "type": "string" }, "description": "Extra arguments passed to scons" }
+        }
+      }
+    ],
+    "configuration": {
+      "title": "SCons",
+      "properties": {
+        "scons.sourceDirectory": {
+          "type": "string",
+          "default": "${workspaceFolder}",
+          "description": "SConstruct dir."
+        },
+        "scons.sconsPath": {
+          "type": "string",
+          "default": "scons",
+          "description": "The scons exe."
+        },
+        "scons.pythonPath": {
+          "type": "string",
+          "default": "",
+          "description": "Python interp."
+        },
+        "scons.buildArgs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Build args e.g. -j8."
+        },
+        "scons.autoCompileDb": {
+          "type": "boolean",
+          "default": true,
+          "description": ""
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.4.0"
+  }
+}

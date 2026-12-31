@@ -1,0 +1,40 @@
+# SCons Tools
+
+A VS Code / VSCodium extension for projects built with SCons, such as Godot C++ extensions.
+
+- **Variables:** lists the build variables of the project (`target`, `platform`, ...) and lets you change them. Changes are remembered per workspace.
+- **Targets:** lists the programs, libraries and aliases of the project with their sources, and builds a single one.
+- Build and clean from the command palette, build from the status bar.
+- Adds `compiledb=yes` to builds when the project has that variable, so clangd finds the compile commands.
+- Reads the project again when an `SConstruct`, `SConscript` or `.scons` file changes.
+
+It starts by itself in a workspace that contains an `SConstruct`. SCons has to be installed.
+
+To list variables and targets, the extension runs the project's SCons files without building anything. Only open projects you trust.
+
+## Install
+
+There is no release yet, so build it from source:
+
+```
+npm install
+npm run compile
+npx @vscode/vsce package
+codium --install-extension scons-tools-0.0.1.vsix
+```
+
+For VS Code, use `code` instead of `codium`.
+
+## Settings
+
+| Setting | Default | |
+|---|---|---|
+| `scons.sourceDirectory` | `${workspaceFolder}` | Folder with the `SConstruct` |
+| `scons.sconsPath` | `scons` | The SCons executable |
+| `scons.pythonPath` | empty | Python that has SCons. Empty: taken from the `scons` script |
+| `scons.buildArgs` | `[]` | Extra arguments, for example `["-j8"]` |
+| `scons.autoCompileDb` | `true` | Add `compiledb=yes` when the project supports it |
+
+## License
+
+MIT

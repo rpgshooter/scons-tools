@@ -1,0 +1,127 @@
+import * as vscode from 'vscode';
+import { runScons, SconsTaskProvider } from './build';
+import { SconsProject } from './project';
+import { targetArg, TargetsTree, VariablesTree } from './views';
+
+export async function activate(context: vscode.ExtensionContext): Promise<void> {
+    const log = vscode.window.createOutputChannel('SCons');
+    const project = new SconsProject(context, log);
+    const status = new VariantStatus(project);
+
+    context.subscriptions.push(
+        log, project, status,
+        vscode.window.registerTreeDataProvider('scons.variables', track(context, new VariablesTree(project))),
+        vscode.window.registerTreeDataProvider('scons.targets', track(context, new TargetsTree(project))),
+        vscode.tasks.registerTaskProvider('scons', new SconsTaskProvider(project)),
+
+        vscode.commands.registerCommand('scons.configure', () => project.configure()),
+        vscode.commands.registerCommand('scons.build', () => runScons(project, [], 'build')),
+        vscode.commands.registerCommand('scons.clean', () => runScons(project, ['-c'], 'clean')),
+        vscode.commands.registerCommand('scons.buildTarget', node => {
+            const target = targetArg(node);
+            return target && runScons(project, [target], `build ${target}`);
+        }),
+        vscode.commands.registerCommand('scons.selectVariables', (key?: string) => selectVariable(project, key)),
+        vscode.commands.registerCommand('scons.resetVariables', () => project.resetOverrides()),
+    );
+
+    // Re-read the build description whenever an SCons file changes.
+    const watcher = vscode.workspace.createFileSystemWatcher('**/{SConstruct,SConscript,*.scons,site_scons/**/*.py}');
+    const reconfigure = debounce(() => project.configure(), 500);
+    watcher.onDidChange(reconfigure);
+    watcher.onDidCreate(reconfigure);
+    watcher.onDidDelete(reconfigure);
+    context.subscriptions.push(watcher);
+
+    await project.configure();
+}
+
+export function deactivate(): void {}
+
+/** Two-step pick: which variable, then which value (or free text if it has no choices). */
+async function selectVariable(project: SconsProject, key?: string): Promise<void> {
+    const vars = project.model?.variables ?? [];
+    if (!key) {
+        const picked = await vscode.window.showQuickPick(
+            [...vars.filter(v => v.choices), ...vars.filter(v => !v.choices)].map(v => ({
+                label: v.key,
+                description: v.value,
+                detail: v.help,
+            })),
+            { placeHolder: 'SCons variable to change' },
+        );
+        key = picked?.label;
+    }
+    const v = vars.find(x => x.key === key);
+    if (!v) {
+        return;
+    }
+
+    const RESET = '$(discard) Reset to default';
+    let value: string | undefined;
+    if (v.choices) {
+        const picked = await vscode.window.showQuickPick(
+            [...v.choices.map(c => ({ label: c, description: c === v.default ? 'default' : undefined, picked: c === v.value })),
+             { label: RESET }],
+            { placeHolder: `${v.key}: ${v.help}` },
+        );
+        value = picked?.label;
+    } else {
+        value = await vscode.window.showInputBox({ prompt: `${v.key}: ${v.help}`, value: v.value });
+    }
+    if (value === undefined) {
+        return;
+    }
+    await project.setOverride(v.key, value === RESET ? undefined : value);
+}
+
+
+class VariantStatus implements vscode.Disposable {
+    private readonly item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
+    private readonly buildItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 49);
+    private readonly sub: vscode.Disposable;
+
+    constructor(private readonly project: SconsProject) {
+        this.item.command = 'scons.selectVariables';
+        this.buildItem.command = 'scons.build';
+        this.buildItem.text = '$(gear) Build';
+        this.buildItem.tooltip = 'SCons: Build';
+        this.sub = project.onDidChange(() => this.update());
+        this.update();
+    }
+
+    private update(): void {
+        const model = this.project.model;
+        if (!model) {
+            this.item.text = '$(warning) SCons';
+            this.item.tooltip = 'SCons: not configured';
+            this.item.show();
+            this.buildItem.hide();
+            return;
+        }
+        const shown = model.variables.filter(v => v.choices && (v.key in this.project.overrides || v.key === 'target'));
+        this.item.text = `$(tools) ${shown.map(v => v.value).join(' · ') || 'SCons'}`;
+        this.item.tooltip = shown.map(v => `${v.key}=${v.value}`).join('\n') + '\n\nClick to change build variables';
+        this.item.show();
+        this.buildItem.show();
+    }
+
+    dispose(): void {
+        this.sub.dispose();
+        this.item.dispose();
+        this.buildItem.dispose();
+    }
+}
+
+function track<T extends vscode.Disposable>(context: vscode.ExtensionContext, d: T): T {
+    context.subscriptions.push(d);
+    return d;
+}
+
+function debounce(fn: () => void, ms: number): () => void {
+    let timer: NodeJS.Timeout | undefined;
+    return () => {
+        clearTimeout(timer);
+        timer = setTimeout(fn, ms);
+    };
+}
