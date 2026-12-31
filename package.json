@@ -10,7 +10,10 @@
   "bugs": { "url": "https://github.com/rpgshooter/scons-tools/issues" },
   "keywords": ["scons", "godot", "gdextension", "c++", "build"],
   "categories": ["Programming Languages", "Other"],
-  "activationEvents": ["workspaceContains:**/SConstruct"],
+  "activationEvents": [
+    "workspaceContains:**/{SConstruct,Sconstruct,sconstruct}",
+    "workspaceContains:**/{SConstruct,Sconstruct,sconstruct}.py"
+  ],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false,

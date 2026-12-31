@@ -3,7 +3,7 @@ import * as vscode from 'vscode';
 import { databaseKey, modifiedTime } from './database';
 import { introspect, IntrospectionError, resolvePython, SconsModel } from './model';
 
-const SCRIPT_NAMES = ['SConstruct', 'Sconstruct', 'sconstruct', 'SConstruct.py', 'Sconstruct.py', 'sconstruct.py'];
+export const SCRIPT_NAMES = ['SConstruct', 'Sconstruct', 'sconstruct', 'SConstruct.py', 'Sconstruct.py', 'sconstruct.py'];
 const DEFAULT_SOURCE_DIRECTORY = '${workspaceFolder}';
 const OVERRIDES_KEY = 'scons.variableOverrides';
 const DATABASE_KEY = 'scons.compileDatabaseKey';

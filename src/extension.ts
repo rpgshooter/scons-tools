@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { BuildWatcher, runScons, SconsTaskProvider } from './build';
 import { compileCurrentFile } from './compile';
 import { makeLibrarySwitchable } from './library';
-import { SconsProject } from './project';
+import { SCRIPT_NAMES, SconsProject } from './project';
 import { buildSeveral } from './several';
 import { artifactOf, targetArg, TargetNode, TargetsTree, VariablesTree } from './views';
 
@@ -36,7 +36,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     );
 
     // Re-read the build description whenever an SCons file changes.
-    const watcher = vscode.workspace.createFileSystemWatcher('**/{SConstruct,SConscript,*.scons,site_scons/**/*.py}');
+    const watcher = vscode.workspace.createFileSystemWatcher(
+        `**/{${SCRIPT_NAMES.join(',')},SConscript,*.scons,site_scons/**/*.py}`);
     const reconfigure = debounce(() => { void project.configure(); }, 500);
     watcher.onDidChange(reconfigure);
     watcher.onDidCreate(reconfigure);
