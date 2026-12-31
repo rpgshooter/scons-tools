@@ -34,6 +34,7 @@ codium --install-extension scons-tools-*.vsix
 | `scons.pythonPath` | empty | Python that has SCons. Empty: taken from the `scons` script |
 | `scons.buildArgs` | `[]` | Extra arguments, for example `["-j8"]` |
 | `scons.autoCompileDb` | `true` | Add `compiledb=yes` when the project supports it |
+| `scons.fastBuilds` | `false` | Start builds faster with `--implicit-cache --max-drift=1`. SCons can then miss a new header that replaces one from a later include folder |
 
 ## License
 
