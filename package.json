@@ -108,12 +108,15 @@
   },
   "scripts": {
     "compile": "tsc -p .",
+    "lint": "eslint src",
     "watch": "tsc -watch -p .",
     "package": "vsce package"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
-    "@types/vscode": "^1.90.0",
-    "typescript": "^5.4.0"
+    "@types/vscode": "~1.90.0",
+    "eslint": "^10.17.0",
+    "typescript": "^5.4.0",
+    "typescript-eslint": "^8.79.0"
   }
 }

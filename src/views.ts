@@ -45,7 +45,7 @@ export class VariablesTree extends ProjectTree<SconsVariable> {
 }
 
 
-type TargetNode =
+export type TargetNode =
     | { kind: 'artifact'; artifact: SconsArtifact }
     | { kind: 'alias'; name: string }
     | { kind: 'source'; path: string };
@@ -108,10 +108,10 @@ export class TargetsTree extends ProjectTree<TargetNode> {
     }
 }
 
-export function artifactOf(node: TargetNode): SconsArtifact | undefined {
-    return node.kind === 'artifact' ? node.artifact : undefined;
+export function artifactOf(node: TargetNode | undefined): SconsArtifact | undefined {
+    return node?.kind === 'artifact' ? node.artifact : undefined;
 }
 
-export function targetArg(node: TargetNode): string | undefined {
-    return node.kind === 'artifact' ? node.artifact.path : node.kind === 'alias' ? node.name : undefined;
+export function targetArg(node: TargetNode | undefined): string | undefined {
+    return node?.kind === 'artifact' ? node.artifact.path : node?.kind === 'alias' ? node.name : undefined;
 }

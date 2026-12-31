@@ -4,7 +4,7 @@ import { compileCurrentFile } from './compile';
 import { makeLibrarySwitchable } from './library';
 import { SconsProject } from './project';
 import { buildSeveral } from './several';
-import { artifactOf, targetArg, TargetsTree, VariablesTree } from './views';
+import { artifactOf, targetArg, TargetNode, TargetsTree, VariablesTree } from './views';
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
     const log = vscode.window.createOutputChannel('SCons');
@@ -22,12 +22,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         vscode.commands.registerCommand('scons.build', () => runScons(project, [], 'build')),
         vscode.commands.registerCommand('scons.buildSeveral', () => buildSeveral(project)),
         vscode.commands.registerCommand('scons.clean', () => runScons(project, ['-c'], 'clean', { compileDatabase: false })),
-        vscode.commands.registerCommand('scons.buildTarget', node => {
+        vscode.commands.registerCommand('scons.buildTarget', (node?: TargetNode) => {
             const target = targetArg(node);
             return target && runScons(project, [target], `build ${target}`);
         }),
         vscode.commands.registerCommand('scons.compileCurrentFile', () => compileCurrentFile(project)),
-        vscode.commands.registerCommand('scons.makeLibrarySwitchable', node => {
+        vscode.commands.registerCommand('scons.makeLibrarySwitchable', (node?: TargetNode) => {
             const artifact = artifactOf(node);
             return artifact && makeLibrarySwitchable(project, context.asAbsolutePath('python/library_switch.py'), artifact);
         }),
@@ -37,7 +37,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
     // Re-read the build description whenever an SCons file changes.
     const watcher = vscode.workspace.createFileSystemWatcher('**/{SConstruct,SConscript,*.scons,site_scons/**/*.py}');
-    const reconfigure = debounce(() => project.configure(), 500);
+    const reconfigure = debounce(() => { void project.configure(); }, 500);
     watcher.onDidChange(reconfigure);
     watcher.onDidCreate(reconfigure);
     watcher.onDidDelete(reconfigure);
@@ -48,7 +48,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     const refreshSources = debounce(() => {
         if (sourcesChanged && !builds.isBuilding) {
             sourcesChanged = false;
-            project.configure();
+            void project.configure();
         }
     }, 1000);
     const noteSourceChange = () => {
@@ -60,7 +60,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     sourceWatcher.onDidDelete(noteSourceChange);
     context.subscriptions.push(sourceWatcher, builds.onDidFinish(refreshSources));
 
-    vscode.commands.executeCommand('setContext', 'scons.hasProject', true);
+    await vscode.commands.executeCommand('setContext', 'scons.hasProject', true);
 
     await project.configure();
 }

@@ -97,7 +97,7 @@ async function readModel(
     try {
         return JSON.parse(await fs.readFile(outFile, 'utf8')) as SconsModel;
     } catch (e) {
-        throw new IntrospectionError(`SCons introspection produced no model (${e})`, output);
+        throw new IntrospectionError(`SCons introspection produced no model (${String(e)})`, output);
     }
 }
 

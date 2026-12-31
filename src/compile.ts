@@ -49,7 +49,7 @@ export async function compileCurrentFile(project: SconsProject): Promise<number 
     try {
         entry = await findEntryForFile(database, document.uri.fsPath);
     } catch (error) {
-        vscode.window.showErrorMessage(`Could not read compile_commands.json: ${error}`);
+        vscode.window.showErrorMessage(`Could not read compile_commands.json: ${String(error)}`);
         return undefined;
     }
     const name = path.basename(document.uri.fsPath);

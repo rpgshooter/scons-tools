@@ -36,9 +36,9 @@ export async function makeLibrarySwitchable(
     });
     let result: SwitchResult;
     try {
-        result = JSON.parse((await promisify(execFile)(python, [scriptPath, request])).stdout);
+        result = JSON.parse((await promisify(execFile)(python, [scriptPath, request])).stdout) as SwitchResult;
     } catch (error) {
-        vscode.window.showErrorMessage(`Could not read ${path.basename(document.fileName)}: ${error}`);
+        vscode.window.showErrorMessage(`Could not read ${path.basename(document.fileName)}: ${String(error)}`);
         return false;
     }
 

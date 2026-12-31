@@ -155,7 +155,7 @@ export class SconsProject implements vscode.Disposable {
             if (e instanceof IntrospectionError) {
                 this.log.appendLine(e.output);
             }
-            this.log.appendLine(`[configure] ${e}`);
+            this.log.appendLine(`[configure] ${String(e)}`);
             vscode.window.showErrorMessage('SCons configure failed. See the "SCons" output for details.', 'Show Output')
                 .then(choice => choice && this.log.show());
         }

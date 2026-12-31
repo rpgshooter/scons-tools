@@ -34,13 +34,13 @@ export async function runTask(
                 if (exitCodes.has(execution)) {
                     resolve(exitCodes.get(execution));
                 } else if (ended.has(execution)) {
-                    setTimeout(() => resolve(exitCodes.get(execution)), 200);
+                    setTimeout(() => { resolve(exitCodes.get(execution)); }, 200);
                 }
             };
             check();
         });
     } finally {
-        subscriptions.forEach(subscription => subscription.dispose());
+        subscriptions.forEach(subscription => { subscription.dispose(); });
     }
 }
 
@@ -77,7 +77,7 @@ export class SconsTaskProvider implements vscode.TaskProvider {
     }
 
     private async make(definition: vscode.TaskDefinition, name: string): Promise<vscode.Task> {
-        const args = [...this.project.buildArgs(), ...await this.project.compileDatabaseArgs(), ...(definition.args ?? [])];
+        const args = [...this.project.buildArgs(), ...await this.project.compileDatabaseArgs(), ...(definition.args as string[] | undefined ?? [])];
         return makeTask(this.project, definition, args, name);
     }
 }
@@ -125,7 +125,7 @@ export class BuildWatcher implements vscode.Disposable {
     }
 
     dispose(): void {
-        this.subscriptions.forEach(subscription => subscription.dispose());
+        this.subscriptions.forEach(subscription => { subscription.dispose(); });
         this.finished.dispose();
     }
 }
